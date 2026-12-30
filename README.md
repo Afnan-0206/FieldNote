@@ -11,6 +11,19 @@ FieldNote is a local-first, distraction-free outdoor observation journal powered
 
 ---
 
+## Start here
+
+FieldNote helps you notice the natural world and keep a personal journal instead of spending your outdoor time looking at an app.
+
+- Choose a 5–20 minute outdoor observation mission.
+- Put your phone away while Pocket Mode tracks time.
+- Save notes manually or optionally ask AI to organize them. Review and edit the result before saving.
+- Browse your field journal; export Markdown, CSV or JSON to keep your own backup.
+
+**Choose the processing mode deliberately:** Local Ollama inference runs on your own computer. The hosted demo uses Cloudflare Workers AI, so text supplied to its AI endpoints is transmitted to Cloudflare for processing. Journal storage is browser-local in either mode; normal browser storage is not an encrypted backup. Save sensitive observations as-is or use a local setup.
+
+Run locally with Node.js and Ollama using `npm install` and `npm run dev`. Checks: `npm test`, `npm run lint`, `npm run build`. [Client storage](src/lib/storage.js) · [local API](server/index.js) · [hosted API](functions/api/).
+
 ## 🌐 Live Cloudflare Pages Deployment
 
 You can try FieldNote immediately in your web browser:
@@ -28,7 +41,7 @@ FieldNote flips this dynamic:
 1. **Short, Focused Missions:** Generate a personalized 5, 10, or 20-minute tactile observation mission.
 2. **Pocket Mode (Screen-Free):** Put your phone in your pocket. A distraction-free countdown timer quietly tracks your time outside while you observe trees, light, sounds, or insects.
 3. **Authentic Naturalist Field Notes:** After you return, record your rough impressions. A local AI model (`qwen2.5:7b`) helps synthesize and structure your field journal entry while strictly preserving what you personally witnessed.
-4. **Zero Cloud Leaks:** Your observations, reflections, and outdoor locations stay entirely on your machine.
+4. **Local storage and a choice of AI provider:** Local Ollama processing stays on your machine; hosted AI requests send supplied text to Cloudflare for inference.
 
 ---
 
@@ -66,7 +79,7 @@ FieldNote is built as a self-contained local full-stack application:
 ```
 
 ### Naturalist Integrity Rules
-- **No Hallucinations:** The AI is strictly instructed to preserve only what the user reported, never fabricating sightings or behaviors.
+- **Grounding goal:** AI is instructed to preserve user-reported observations. Review its output for inaccurate or invented details.
 - **Unconfirmed Species:** Guessed flora or fauna are described as sightings rather than verified botanical claims.
 - **Ethics & Safety:** Prompts explicitly forbid touching unknown berries/plants, eating wild fungi/flora, trespassing, or disturbing wildlife, and provide accessible indoor/window alternatives.
 
@@ -165,11 +178,11 @@ npm run build
 
 ## 8. Why Local AI Matters
 
-1. **Complete Data Sovereignty:** Your outdoor locations and private reflections are never sent to third-party cloud AI vendors (OpenAI, Anthropic, Google) or remote tracking servers.
+1. **Local processing option:** Use the local Ollama deployment to keep inference on your computer. The public hosted deployment instead sends the submitted prompt to Cloudflare Workers AI.
 2. **Open-Weight Ecosystem:** Qwen 2.5 is an open-weight model published by Alibaba Cloud, inspectable by anyone and runnable without credit cards, subscriptions, or API rate limits.
 3. **Resilience:** The application functions fully on your local machine without continuous internet access once the model and dependencies are installed.
 
 ### Honest Limitations
 - **Hardware Requirements:** Running `qwen2.5:7b` requires approximately 4.7 GB of available VRAM or system RAM. On CPU-only systems without hardware acceleration, generating a mission or organizing notes may take 20–50 seconds.
-- **Setup Dependencies:** While model inference is 100% offline, first-time downloads (Ollama model pull, `npm install`) require an internet connection.
+- **Setup Dependencies:** While local Ollama inference can operate offline, first-time downloads (Ollama model pull, `npm install`) require an internet connection.
 - **Botanical Accuracy:** AI cannot substitute for professional botanical or ecological identification. FieldNote never guarantees species classifications and strictly advises against consuming wild flora or fungi.
