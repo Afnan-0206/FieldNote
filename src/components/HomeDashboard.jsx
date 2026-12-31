@@ -23,7 +23,7 @@ export function HomeDashboard({
           </div>
           <h2 className="hero-heading">Put the screen away. Step outside.</h2>
           <p className="hero-description">
-            FieldNote pairs genuine, on-device open-weight AI with mindful observation. Receive a focused outdoor mission, place your phone in your pocket, and record authentic field notes when you return.
+            Choose a short outdoor observation mission, put your phone in your pocket, and record what you noticed when you return. AI can help organize your notes, but saving them as-is is always an option.
           </p>
 
           <div className="hero-actions">
@@ -35,15 +35,9 @@ export function HomeDashboard({
               <BookOpenIcon size={20} />
               Browse Field Journal ({stats.totalObservations})
             </button>
-            <a
-              href="https://1d037bfe.fieldnote-byg.pages.dev/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-ghost btn-lg hero-live-link"
-              title="Open Cloudflare Pages Live Deployment"
-            >
-              🌐 Live Demo
-            </a>
+            <button type="button" className="btn btn-ghost btn-lg" onClick={onOpenAiModal}>
+              <ShieldIcon size={20} /> AI and privacy
+            </button>
           </div>
         </div>
 
@@ -51,7 +45,7 @@ export function HomeDashboard({
         <div className="stats-panel">
           <div className="stats-card-header">
             <h3>Observation Ledger</h3>
-            <span className="stats-local-tag">Local Only</span>
+            <span className="stats-local-tag">Stored on this browser</span>
           </div>
           <div className="stats-grid">
             <div className="stat-box">
@@ -80,7 +74,7 @@ export function HomeDashboard({
           <div className={`status-dot ${health?.ok ? 'status-dot-active' : 'status-dot-offline'}`} />
           <div className="strip-text">
             <strong>
-              {health?.provider === 'cloudflare-workers-ai' ? 'Workers AI Engine: ' : 'Local AI Engine: '}
+              {health?.provider === 'cloudflare-workers-ai' ? 'Cloud AI: ' : health?.provider === 'ollama' ? 'Local AI: ' : 'AI provider: '}
               {health?.model || (health?.provider === 'cloudflare-workers-ai' ? '@cf/meta/llama-3.2-3b-instruct' : 'qwen2.5:7b')}
             </strong>
             <span>
@@ -111,7 +105,7 @@ export function HomeDashboard({
           <div className="ritual-card">
             <div className="ritual-num">1</div>
             <h4>Personalized Mission</h4>
-            <p>Select your setting and time (5–20 min). Local Qwen AI crafts concrete, non-intrusive observation prompts.</p>
+            <p>Select your setting and time (5–20 min). The configured AI provider creates focused observation prompts.</p>
           </div>
           <div className="ritual-card">
             <div className="ritual-num">2</div>
