@@ -148,11 +148,11 @@ app.post('/api/reflect', async (req, res) => {
       ok: true,
       entry: validatedEntry,
     });
-  } catch (err) {
-    console.error('Error organizing notes:', err);
+  } catch {
+    console.error('Local note organization failed');
     return res.status(500).json({
       ok: false,
-      error: err.message || 'Failed to organize notes with local AI.',
+      error: 'Failed to organize notes with local AI. Please try again or save as-is.',
     });
   }
 });

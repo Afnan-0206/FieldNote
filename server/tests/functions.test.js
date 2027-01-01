@@ -191,7 +191,7 @@ describe('Cloudflare Pages Function: POST /api/reflect', () => {
     const req = new Request('http://localhost/api/reflect', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes: 'Saw lichen on brick' }),
+      body: JSON.stringify({ notes: 'Saw lichen on brick', cloudConsent: true }),
     });
 
     const response = await reflectPost({ request: req, env: {} });
@@ -203,6 +203,7 @@ describe('Cloudflare Pages Function: POST /api/reflect', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        cloudConsent: true,
         missionTitle: 'Skyward Watch',
         notes: 'Pale cirrus clouds drifted eastward. A pigeon rested on the chimney.',
         surprises: 'Wind felt warmer than expected.',
@@ -213,15 +214,16 @@ describe('Cloudflare Pages Function: POST /api/reflect', () => {
     });
 
     const mockAi = {
-      run: async () => ({
-        response: JSON.stringify({
+      run: async (_model, params) => {
+        assert.ok(!JSON.stringify(params).includes('Roof Terrace'));
+        return { response: JSON.stringify({
           title: 'Roofline and Cirrus',
           originalSummary: 'Watched eastward-drifting cirrus and a chimney-perched pigeon.',
           readableNotes: 'Under soft morning light, feather-light cirrus clouds moved quietly across the sky.',
           tags: ['cirrus', 'pigeon', 'warm-wind'],
           reflectionPrompt: 'Notice how cloud formations signal changing weather patterns tomorrow.',
-        }),
-      }),
+        }) };
+      },
     };
 
     const response = await reflectPost({ request: req, env: { AI: mockAi } });
@@ -232,6 +234,55 @@ describe('Cloudflare Pages Function: POST /api/reflect', () => {
     assert.deepEqual(data.entry.tags, ['cirrus', 'pigeon', 'warm-wind']);
     assert.equal(data.entry.rawInput.notes, 'Pale cirrus clouds drifted eastward. A pigeon rested on the chimney.');
     assert.equal(data.entry.rawInput.surprises, 'Wind felt warmer than expected.');
-    assert.equal(data.entry.location, 'Roof Terrace');
+    assert.equal(data.entry.location, '');
   });
+});
+
+it('Hosted reflection without consent never invokes AI', async () => {
+  const req = new Request('http://localhost/api/reflect', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes: 'Synthetic notes' })
+  });
+  const response = await reflectPost({ request: req, env: { AI: { run: async () => { assert.fail('AI called without consent'); } } } });
+  assert.equal(response.status, 403);
+});
+
+it('Hosted reflection provider diagnostics do not expose note contents or invalid output', async () => {
+  const logged = [];
+  const old = console.error;
+  console.error = (...args) => logged.push(args.join(' '));
+  try {
+    for (const run of [async () => { throw new Error('PRIVATE_SYNTHETIC_CONTENT'); }, async () => ({ response: 'PRIVATE_SYNTHETIC_CONTENT' })]) {
+      const request = new Request('http://localhost/api/reflect', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: 'PRIVATE_SYNTHETIC_CONTENT', cloudConsent: true })
+      });
+      const response = await reflectPost({ request, env: { AI: { run } } });
+      assert.equal(response.status, 502);
+      assert.doesNotMatch(await response.text(), /PRIVATE_SYNTHETIC_CONTENT/);
+    }
+    assert.doesNotMatch(logged.join(' '), /PRIVATE_SYNTHETIC_CONTENT/);
+  } finally { console.error = old; }
+});
+
+it('Client reflection only transmits hosted notes after consent and excludes the separate location', async () => {
+  const { organizeNotes } = await import('../../src/lib/api.js');
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ ok: true, entry: {} }) };
+  };
+  try {
+    const notes = 'Synthetic observation';
+    const location = 'Private synthetic location';
+    assert.equal((await organizeNotes({ notes, location, provider: 'cloudflare-workers-ai' })).ok, false);
+    assert.equal((await organizeNotes({ notes, location, provider: 'unknown' })).ok, false);
+    assert.equal(requests.length, 0);
+    assert.equal((await organizeNotes({ notes, location, provider: 'ollama' })).ok, true);
+    assert.equal(requests[0].location, location);
+    assert.equal((await organizeNotes({ notes, location, provider: 'cloudflare-workers-ai', cloudConsent: true })).ok, true);
+    assert.equal(requests[1].location, undefined);
+    assert.equal(requests[1].cloudConsent, true);
+  } finally { globalThis.fetch = originalFetch; }
 });

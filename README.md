@@ -20,6 +20,8 @@ FieldNote helps you notice the natural world and keep a personal journal instead
 - Save notes manually or optionally ask AI to organize them. Review and edit the result before saving.
 - Browse your field journal; export Markdown, CSV or JSON to keep your own backup.
 
+**Post-submission privacy hardening:** Hosted reflections require an explicit confirmation each time. The independent location label is omitted from hosted requests and model prompts; locations typed into narrative notes may still be sent. Saved journal data remains in browser storage, distinct from processing; FieldNote cannot guarantee provider retention. Save As-Is works without inference.
+
 **Choose the processing mode deliberately:** Local Ollama inference runs on your own computer. The hosted demo uses Cloudflare Workers AI, so text supplied to its AI endpoints is transmitted to Cloudflare for processing. Journal storage is browser-local in either mode; normal browser storage is not an encrypted backup. Save sensitive observations as-is or use a local setup.
 
 Run locally with Node.js and Ollama using `npm install` and `npm run dev`. Checks: `npm test`, `npm run lint`, `npm run build`. [Client storage](src/lib/storage.js) · [local API](server/index.js) · [hosted API](functions/api/).

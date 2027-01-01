@@ -23,7 +23,7 @@ export async function fetchAiHealth() {
       };
     }
     return {
-      provider: data.provider || (data.ollamaReachable ? 'ollama' : 'cloudflare-workers-ai'),
+      provider: data.provider || (data.ollamaReachable ? 'ollama' : 'unknown'),
       ...data,
     };
   } catch (err) {
@@ -76,6 +76,8 @@ export async function generateMission({
 }
 
 export async function organizeNotes({
+  provider = 'unknown',
+  cloudConsent = false,
   missionTitle = 'Outdoor Observation',
   notes = '',
   surprises = '',
@@ -84,6 +86,9 @@ export async function organizeNotes({
   duration = 10,
   environment = 'park',
 }) {
+  const cloud = provider === 'cloudflare-workers-ai';
+  if (provider !== 'ollama' && !cloud) return { ok: false, error: 'AI provider unavailable. Save your notes as-is.' };
+  if (cloud && cloudConsent !== true) return { ok: false, error: 'Cloud reflection needs your permission.' };
   try {
     const res = await fetch(`${API_BASE}/reflect`, {
       method: 'POST',
@@ -92,7 +97,7 @@ export async function organizeNotes({
         missionTitle,
         notes,
         surprises,
-        location,
+        ...(cloud ? { cloudConsent: true } : { location }),
         sensoryDetails,
         duration,
         environment,
@@ -109,7 +114,7 @@ export async function organizeNotes({
   } catch (err) {
     return {
       ok: false,
-      error: err.message || 'Could not organize notes with local AI.',
+      error: err.message || 'Could not organize notes with AI.',
     };
   }
 }
