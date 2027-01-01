@@ -31,6 +31,10 @@ export function NatureJournal({
   const [weather, setWeather] = useState('sunny');
   const [season, setSeason] = useState('autumn');
   const [photoData, setPhotoData] = useState(null);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const isCloud = health?.provider === 'cloudflare-workers-ai';
+  const isLocal = health?.provider === 'ollama';
+  const providerLabel = isCloud ? 'Cloudflare AI (cloud)' : isLocal ? 'Ollama (local)' : 'AI unavailable';
   const [showSpeciesCounter, setShowSpeciesCounter] = useState(false);
   const environment = mission?.environment || 'park';
   const duration = mission?.duration || 10;
@@ -45,13 +49,20 @@ export function NatureJournal({
   const [editableReflection, setEditableReflection] = useState('');
 
   // Handle organize with AI
-  const handleOrganizeClick = async () => {
+  const handleOrganizeClick = async (consented = false) => {
     if (!notes.trim() && !surprises.trim()) {
       alert('Please write at least one observation or surprising detail before organizing.');
       return;
     }
 
+    if (isCloud && !consented) {
+      setConsentOpen(true);
+      return;
+    }
+    setConsentOpen(false);
     const result = await onOrganizeNotesWithAi({
+      provider: health?.provider,
+      cloudConsent: isCloud && consented,
       missionTitle,
       notes,
       surprises,
@@ -263,7 +274,7 @@ export function NatureJournal({
               className="text-input"
               placeholder="e.g. North Ridge Bench, Garden Edge (Never automatic GPS)"
             />
-            <span className="field-hint">Your location is entered manually and stored only in this browser.</span>
+            <span className="field-hint">Your location label is saved in this browser. It is excluded from hosted reflection requests; avoid writing precise locations in your note text.</span>
           </div>
 
           <div className="journal-form-group">
@@ -351,22 +362,38 @@ export function NatureJournal({
 
 
           {/* AI organize trigger */}
+          <div className="botanical-ethics-note" role="status">
+            <ShieldIcon size={15} />
+            <span><strong>Processing: {providerLabel}.</strong> Save As-Is keeps your notes in this browser without an AI request.</span>
+          </div>
+          {consentOpen && isCloud && (
+            <section className="form-error-callout" aria-labelledby="cloud-consent-title">
+              <div className="error-body">
+                <strong id="cloud-consent-title">Send this reflection to Cloudflare?</strong>
+                <p>Notes, surprises, sensory details and mission title are sent to Cloudflare for AI processing. Your separate location label and photo are not included. Avoid sensitive details; provider retention is not guaranteed by this app.</p>
+                <div className="organize-action-strip">
+                  <button type="button" className="btn btn-primary" onClick={() => handleOrganizeClick(true)} disabled={isOrganizing}>Send this reflection</button>
+                  <button type="button" className="btn btn-outline" onClick={() => setConsentOpen(false)}>Keep private</button>
+                </div>
+              </div>
+            </section>
+          )}
           <div className="organize-action-strip">
             <button
               type="button"
               className="btn btn-primary btn-lg organize-btn"
-              onClick={handleOrganizeClick}
-              disabled={isOrganizing || (!notes.trim() && !surprises.trim())}
+              onClick={() => handleOrganizeClick(false)}
+              disabled={isOrganizing || !health?.ok || (!isCloud && !isLocal) || (!notes.trim() && !surprises.trim())}
             >
               {isOrganizing ? (
                 <>
                   <RefreshCwIcon size={18} className="spin-icon" />
-                  Organizing with Local AI ({health?.model || 'qwen2.5:7b'})...
+                  Organizing with {providerLabel}…
                 </>
               ) : (
                 <>
                   <SparklesIcon size={18} />
-                  Organize My Notes with Local AI
+                  Organize My Notes with AI
                 </>
               )}
             </button>
@@ -384,13 +411,13 @@ export function NatureJournal({
           </div>
 
           {organizeError && (
-            <div className="form-error-callout">
+            <div className="form-error-callout" role="alert">
               <AlertCircleIcon size={18} />
               <div className="error-body">
-                <strong>Local AI request could not be completed:</strong>
+                <strong>AI request could not be completed:</strong>
                 <span>{organizeError}</span>
                 <button type="button" className="inline-link" onClick={onOpenAiModal}>
-                  View Ollama connection status
+                  View AI connection status
                 </button>
               </div>
             </div>
@@ -499,11 +526,11 @@ export function NatureJournal({
                 <BookOpenIcon size={36} className="empty-book-icon" />
                 <h4>Awaiting Your Field Notes</h4>
                 <p>
-                  Write your impressions on the left and click <strong>“Organize My Notes with Local AI”</strong> to see them transformed into an elegant, structured nature journal entry.
+                  Write your impressions on the left and click <strong>“Organize My Notes with AI”</strong> to see them transformed into an elegant, structured nature journal entry.
                 </p>
                 <div className="preview-tip-pill">
                   <SparklesIcon size={14} />
-                  <span>Nothing is sent to third-party clouds or APIs</span>
+                  <span>Save As-Is does not send your journal to an AI service</span>
                 </div>
               </div>
             )}

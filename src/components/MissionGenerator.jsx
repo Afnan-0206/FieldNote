@@ -61,7 +61,7 @@ export function MissionGenerator({
   const [environment, setEnvironment] = useState('park');
   const [customEnv, setCustomEnv] = useState('');
   const [experience, setExperience] = useState('curious');
-  const [includePastObservations, setIncludePastObservations] = useState(true);
+  const [includePastObservations, setIncludePastObservations] = useState(false);
   const [checkedSteps, setCheckedSteps] = useState({});
 
   const toggleInterest = (id) => {
@@ -317,7 +317,7 @@ export function MissionGenerator({
                   onChange={(e) => setIncludePastObservations(e.target.checked)}
                 />
                 <span>
-                  <strong>Connect with your past field notes</strong> ({pastEntries.length} recorded). The local model will build on your previous sightings.
+                  <strong>Connect with your past field notes</strong> ({pastEntries.length} recorded). If selected, the AI receives recent entry titles or summaries. In hosted mode this sends them to Cloudflare.
                 </span>
               </label>
             </div>
@@ -351,11 +351,12 @@ export function MissionGenerator({
                 </>
               )}
             </button>
+            <button type="button" className="btn btn-outline btn-lg" onClick={() => onStartReflection()}>Write field notes without AI</button>
             <span className="privacy-micro-badge">
               <ShieldIcon size={14} />
               {health?.provider === 'cloudflare-workers-ai'
                 ? 'Serverless edge inference • Notes saved in browser'
-                : 'Model runs 100% locally on your PC'}
+                : health?.provider === 'ollama' ? 'Ollama inference on the configured host' : 'AI unavailable; write notes manually'}
             </span>
           </div>
 

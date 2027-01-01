@@ -47,6 +47,11 @@ export async function onRequestPost(context) {
     );
   }
 
+  // The hosted route must never invoke inference without explicit per-request consent.
+  if (body?.cloudConsent !== true) {
+    return new Response(JSON.stringify({ ok: false, error: 'Explicit consent is required for hosted reflection.' }), { status: 403, headers });
+  }
+
   // 4. Verify Workers AI binding
   if (!env || !env.AI) {
     return new Response(
@@ -58,12 +63,12 @@ export async function onRequestPost(context) {
     );
   }
 
-  const { missionTitle, notes, surprises, location, sensoryDetails, duration, environment } = validation.data;
+  const { missionTitle, notes, surprises, sensoryDetails, duration, environment } = validation.data;
   const { systemPrompt, userPrompt } = buildReflectPrompt({
     missionTitle,
     notes,
     surprises,
-    location,
+    location: '',
     sensoryDetails,
   });
 
@@ -89,7 +94,7 @@ export async function onRequestPost(context) {
       throw new Error('Empty or unrecognized response structure from Workers AI.');
     }
   } catch (err) {
-    console.error('Workers AI note reflection error:', err);
+    console.error('Workers AI note reflection failed');
     const errMessage = String(err.message || err);
     const isRateLimit = errMessage.includes('rate') || errMessage.includes('429') || errMessage.includes('quota') || errMessage.includes('limit');
 
@@ -98,7 +103,7 @@ export async function onRequestPost(context) {
         ok: false,
         error: isRateLimit
           ? 'Cloudflare Workers AI daily free neuron allowance or rate limit reached. Please try again later.'
-          : `Workers AI inference error: ${errMessage}`,
+          : 'Workers AI inference failed. Please try again or save as-is.',
       }),
       { status: isRateLimit ? 429 : 502, headers }
     );
@@ -112,7 +117,7 @@ export async function onRequestPost(context) {
       notes,
       surprises,
       sensoryDetails,
-      location,
+      location: '',
       duration,
       environment,
     });
@@ -121,12 +126,12 @@ export async function onRequestPost(context) {
       JSON.stringify({ ok: true, entry: validatedEntry }),
       { status: 200, headers }
     );
-  } catch (err) {
-    console.error('Failed to parse or format model reflection output:', err, 'Raw was:', rawOutput);
+  } catch {
+    console.error('Workers AI reflection output did not pass parsing');
     return new Response(
       JSON.stringify({
         ok: false,
-        error: `Cloudflare Workers AI returned an invalid reflection structure: ${err.message}`,
+        error: 'Cloudflare Workers AI returned an invalid reflection structure.',
       }),
       { status: 502, headers }
     );

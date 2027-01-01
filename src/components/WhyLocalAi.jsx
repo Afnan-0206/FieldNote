@@ -30,7 +30,7 @@ export function WhyLocalAi({ health, onRefreshHealth, isRefreshing }) {
           </div>
           <h3>1. Local Mode (Ollama)</h3>
           <p>
-            When running locally with <code>npm run dev</code>, all inference is powered by your local Ollama daemon (<code>127.0.0.1:11434</code>) running <code>qwen2.5:7b</code>. Zero prompt tokens or notes leave your machine. It operates 100% on-device and is completely immune to cloud outages or external rate limits.
+            When running locally with <code>npm run dev</code>, all inference is powered by your local Ollama daemon (<code>127.0.0.1:11434</code>) running <code>qwen2.5:7b</code>. If both the backend and Ollama are on your computer, prompts do not need to leave it. Local inference still depends on your hardware and installed model.
           </p>
         </div>
 
@@ -49,7 +49,7 @@ export function WhyLocalAi({ health, onRefreshHealth, isRefreshing }) {
             >
               1d037bfe.fieldnote-byg.pages.dev
             </a>
-            ), serverless edge functions invoke Cloudflare Workers AI with <code>@cf/meta/llama-3.2-3b-instruct</code>. Prompts are transmitted securely over HTTPS to Cloudflare's global edge network. Your journal entries still reside exclusively in your browser's local storage.
+            ), serverless edge functions invoke Cloudflare Workers AI with <code>@cf/meta/llama-3.2-3b-instruct</code>. Prompts are transmitted securely over HTTPS to Cloudflare's global edge network. The saved journal stays in browser storage, but the prompt and AI response are processed by Cloudflare. Hosted reflection requires permission each time. The app does not guarantee provider retention.
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export function WhyLocalAi({ health, onRefreshHealth, isRefreshing }) {
           </div>
           <h3>3. Zero Centralized Tracking</h3>
           <p>
-            Unlike typical commercial AI apps, FieldNote has no user database, no telemetry, and no ad trackers. We never store your locations or personal thoughts on a remote server. Whether in local or edge mode, the data ownership stays in your hands.
+            Unlike typical commercial AI apps, FieldNote has no user database, no telemetry, and no ad trackers. FieldNote does not maintain a central journal database. Hosted processing is different from saved browser data; the app cannot guarantee how infrastructure providers retain request data.
           </p>
         </div>
       </div>
@@ -78,7 +78,7 @@ export function WhyLocalAi({ health, onRefreshHealth, isRefreshing }) {
             <strong>Cloudflare Free Tier Quotas:</strong> Cloudflare Workers AI offers a daily allowance of free Neurons. Because inference is not unlimited, heavy usage may hit daily allowances, returning an HTTP 429 response. FieldNote handles this cleanly without silently fabricating fake AI responses.
           </li>
           <li>
-            <strong>Data Transmission Difference:</strong> In Local mode, data stays 100% on-device. In Cloud mode, prompts are sent to Cloudflare's serverless edge for inference, but the resulting entries are saved only into your browser's localStorage.
+            <strong>Data Transmission Difference:</strong> With both backend and Ollama running locally, data stays on-device. In Cloud mode, prompts are sent to Cloudflare's serverless edge for inference, and the app saves completed entries in browser localStorage. Hosted provider retention is outside the app's control.
           </li>
           <li>
             <strong>Local Hardware Requirements:</strong> When running Ollama locally, <code>qwen2.5:7b</code> requires ~4.7 GB of RAM/VRAM. Dedicated GPUs complete requests in seconds, while older CPU-only machines may take 20–40 seconds.
